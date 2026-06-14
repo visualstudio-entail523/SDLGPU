@@ -1,0 +1,51 @@
+{
+  "dependencies": [
+    "glm",
+    {
+      "name": "imgui",
+      "features": [
+        "sdl3-binding"
+      ]
+    },
+    {
+      "name": "lua",
+      "features": [
+        "cpp",
+        "tools"
+      ]
+    },
+    {
+      "name": "sdl3",
+      "features": [
+        "vulkan"
+      ]
+    },
+    {
+      "name": "sdl3",
+      "platform": "linux",
+      "default-features": false,
+      "features": [
+        "alsa",
+        "wayland",
+        "libusb"
+      ]
+    },
+    "sdl3-ttf",
+    {
+      "name": "sdl3-mixer",
+      "features": [
+        "opusfile",
+        "libvorbis",
+        "mpg123"
+      ]
+    },
+    "sol2",
+    {
+      "name": "sdl3-image",
+      "features": [
+        "png",
+        "jpeg"
+      ]
+    }
+  ]
+}
