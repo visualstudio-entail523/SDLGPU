@@ -1,15 +1,15 @@
-struct Input
+struct PSInput
 {
 };
 
-struct Output
+struct PSOutput
 {
 	float4 Color : SV_Target0;
 };
 
-Output main(Input input)
+PSOutput main(PSInput input) 
 {
-	Output output;
+	PSOutput output;
 	output.Color = float4(1.0f, 0.0f, 0.0f, 1.0f);
 
 	return output;

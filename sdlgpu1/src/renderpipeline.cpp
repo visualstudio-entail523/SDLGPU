@@ -23,8 +23,8 @@ void init_vertex_attribute(std::span<SDL_GPUVertexAttribute> vert)
         vert[i] = SDL_GPUVertexAttribute{
             .location = static_cast<Uint32>(i),
             .buffer_slot = 0,
-            .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT,
-            .offset = static_cast<Uint32>(i * sizeof(float)),
+            .format = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3,
+            .offset = static_cast<Uint32>(i * sizeof(glm::vec3)),
         };
     }
 }
@@ -40,23 +40,24 @@ void init_color_target_description(std::span<SDL_GPUColorTargetDescription> colo
 
 bool create_pipeline(GameState* const game_state)
 {
-    auto device = game_state->device;
-    auto vertex_shader = load_shader(game_state, "OnlyPosition.vert");
+    const auto device = game_state->device;
+    const auto vertex_shader = load_shader(game_state, "OnlyPosition.vert.hlsl");
     if (vertex_shader == nullptr) {
         SDL_Log("Couldn't create vertex shader!");
         return false;
     }
-    auto fragment_shader = load_shader(game_state,"SolidColor.frag");
+    //auto fragment_shader = load_shader(game_state,"SolidColor.frag.hlsl");
+    const auto fragment_shader = load_shader(game_state,"RainbowColor.frag.hlsl");
     if (fragment_shader == nullptr) {
         SDL_Log("Couldn't create fragment shader!");
         return false;
     }
 
     std::array<SDL_GPUVertexBufferDescription, 1> vertex_buffer_descs;
-    std::array<SDL_GPUVertexAttribute, 3> vertex_attrs;
-    std::array<SDL_GPUColorTargetDescription, 1>  color_target_desc;
     init_vertex_buffer_description(vertex_buffer_descs);
+    std::array<SDL_GPUVertexAttribute, 1> vertex_attrs;
     init_vertex_attribute(vertex_attrs);
+    std::array<SDL_GPUColorTargetDescription, 1>  color_target_desc;
     init_color_target_description(color_target_desc, game_state);
 
     const auto vertex_input_state = SDL_GPUVertexInputState {

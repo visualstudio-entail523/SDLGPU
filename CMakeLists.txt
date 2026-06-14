@@ -9,7 +9,7 @@ if (POLICY CMP0141)
   set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<IF:$<AND:$<C_COMPILER_ID:MSVC>,$<CXX_COMPILER_ID:MSVC>>,$<$<CONFIG:Debug,RelWithDebInfo>:EditAndContinue>,$<$<CONFIG:Debug,RelWithDebInfo>:ProgramDatabase>>")
 endif()
 
-project ("PikumaECS")
+project ("SDLGPU")
 
 # C++ Standard
 set(CMAKE_CXX_STANDARD 23)
@@ -34,15 +34,40 @@ find_package(imgui CONFIG REQUIRED)
 find_path(SOL2_INCLUDE_DIRS "sol/abort.hpp")
 
 # SDL Shader Cross begin
-set_property(GLOBAL PROPERTY USE_FOLDERS ON)
-set(CMAKE_FOLDER "Vendor/SDL_shadercross")
-# Force SDL_shadercross to build SPIRV-Cross from its local external/ folder
+# --- SDL_shadercross Cross-Platform Integration ---
+
+# 1. Force STATIC build for SDL_shadercross itself (Prevents missing .dll/.so issues)
+set(SDLSHADERCROSS_SHARED OFF CACHE BOOL "" FORCE)
+set(SDLSHADERCROSS_STATIC ON CACHE BOOL "" FORCE)
+
+# 2. Force static builds for dependencies and disable unnecessary tools
 set(SDLSHADERCROSS_VENDORED ON CACHE BOOL "" FORCE)
-# Build SPIRV-Cross as a STATIC library (Highly Recommended)
-# This prevents the need to manually copy spirv-cross-c-shared.dll/.so to your build folder.
 set(SDLSHADERCROSS_SPIRVCROSS_SHARED OFF CACHE BOOL "" FORCE)
-add_subdirectory(vendored/SDL_shadercross EXCLUDE_FROM_ALL) 
+set(SPIRV_CROSS_STATIC ON CACHE BOOL "" FORCE)
+set(SPIRV_CROSS_SHARED OFF CACHE BOOL "" FORCE)
+set(SPIRV_CROSS_CLI OFF CACHE BOOL "" FORCE) 
+set(SPIRV_CROSS_ENABLE_TESTS OFF CACHE BOOL "" FORCE)
+
+# 3. Group in IDE and exclude from default "Build All"
+set_property(GLOBAL PROPERTY USE_FOLDERS ON)
+set(CMAKE_FOLDER "vendored/SDL_shadercross")
+add_subdirectory(vendored/SDL_shadercross EXCLUDE_FROM_ALL)
 set(CMAKE_FOLDER "")
+
+# 4. Create a clean Wrapper Interface
+add_library(ShaderCross_Interface INTERFACE)
+
+# Manually expose the include directory
+target_include_directories(ShaderCross_Interface INTERFACE 
+    "${CMAKE_SOURCE_DIR}/vendored/SDL_shadercross/include"
+)
+
+# Link the actual ALIAS target created by the vendor
+if(TARGET SDL3_shadercross::SDL3_shadercross)
+    target_link_libraries(ShaderCross_Interface INTERFACE SDL3_shadercross::SDL3_shadercross)
+elseif(TARGET SDL3_shadercross-static)
+    target_link_libraries(ShaderCross_Interface INTERFACE SDL3_shadercross-static)
+endif()
 # SDL Shader Cross End
 
 if (MSVC)
@@ -71,7 +96,8 @@ function(add_require name)
 		imgui::imgui
 		SDL3_ttf::SDL3_ttf
 		SDL3_image::SDL3_image
-		SDL3_shadercross::SDL3_shadercross
+		#SDL3_shadercross::SDL3_shadercross
+		ShaderCross_Interface
 		${LUA_LIBRARIES}
 	)
 

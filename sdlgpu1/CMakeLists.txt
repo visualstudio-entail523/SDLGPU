@@ -6,21 +6,17 @@ add_executable_func (main
     src/vertexbuffer.cpp)
 
 target_compile_definitions(main PRIVATE RUNTIME_SHADER)
+target_compile_definitions(main PRIVATE RENDERDOC_X11)
 
 target_include_directories(main PRIVATE 
     include
 )
 
-# 1. Find all files inside the assets folder
-file(GLOB_RECURSE ASSET_FILES "${CMAKE_SOURCE_DIR}/assets/*")
-
-# 2. Create a custom target that handles the copying
-add_custom_target(copy_assets ALL
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-        "${CMAKE_SOURCE_DIR}/assets"
-        "$<TARGET_FILE_DIR:main>/assets"
-    DEPENDS ${ASSET_FILES} # Triggers the command if any asset is newer
-    COMMENT "Syncing assets..."
+# This runs at BUILD time, so $<TARGET_FILE_DIR:main> is correctly resolved
+add_custom_command(TARGET main POST_BUILD
+    # -s: symbolic, -f: force replace existing symlink, -n: prevent nesting if dest is already a symlink
+    COMMAND ln -sfn "${CMAKE_SOURCE_DIR}/assets" "$<TARGET_FILE_DIR:main>/assets"
+    COMMENT "Linking assets folder (replacing if exists)..."
 )
 
 # Copy resources folder as a post-build step

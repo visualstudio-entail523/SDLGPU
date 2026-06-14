@@ -16,6 +16,10 @@ SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
     auto game_state = new GameState();
     init_gamestate(game_state);
 
+    #ifdef RENDERDOC_X11
+        SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "x11");
+    #endif
+    
     game_state->window = SDL_CreateWindow(Setting::WINDOW_NAME, 1280, 720, SDL_WINDOW_RESIZABLE);
     if (nullptr == game_state->window) {
         SDL_Log("Couldn't create window: %s", SDL_GetError());
