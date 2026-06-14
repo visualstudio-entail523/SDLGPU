@@ -24,7 +24,7 @@ bool get_shader_format(
 {
     if (backend_formats & SDL_GPU_SHADERFORMAT_SPIRV)
     {
-        shader_file += ".spv";
+        shader_file.replace_extension(".spv");
         format = SDL_GPU_SHADERFORMAT_SPIRV;
         entrypoint = "main";
         return true;
@@ -32,7 +32,7 @@ bool get_shader_format(
 
     if (backend_formats & SDL_GPU_SHADERFORMAT_MSL)
     {
-        shader_file += ".msl";
+        shader_file.replace_extension(".msl");
         format = SDL_GPU_SHADERFORMAT_MSL;
         entrypoint = "main0";
         return true;
@@ -40,7 +40,7 @@ bool get_shader_format(
 
     if (backend_formats & SDL_GPU_SHADERFORMAT_DXIL)
     {
-        shader_file += ".dxil";
+        shader_file.replace_extension(".dxil");
         format = SDL_GPU_SHADERFORMAT_DXIL;
         entrypoint = "main";
         return true;
@@ -50,13 +50,13 @@ bool get_shader_format(
 }
 
 bool load_shader_file(
-    std::string_view shader_file,
+    const std::filesystem::path& shader_file,
     SDL_GPUShaderCreateInfo& shader_info)
 {
     size_t file_size{};
     shader_info.code = 
         static_cast<Uint8*>(
-            SDL_LoadFile(shader_file.data(),
+            SDL_LoadFile(shader_file.string().c_str(),
             &file_size));
 
     if (nullptr == shader_info.code) {
@@ -85,7 +85,7 @@ SDL_GPUShader* compile_shader(GameState* const game_state, std::string_view file
     const auto src_shader_file = shader_dir / file_name;
 
     size_t src_size = 0;
-    const auto src_code = SDL_LoadFile(src_shader_file.c_str(), &src_size);
+    const auto src_code = SDL_LoadFile(src_shader_file.string().c_str(), &src_size);
     if (!src_code) {
         SDL_Log("Couldn't load HLSL source %s: %s", src_shader_file.c_str(), SDL_GetError());
         return nullptr;
@@ -94,7 +94,7 @@ SDL_GPUShader* compile_shader(GameState* const game_state, std::string_view file
     const auto hlsl_info = SDL_ShaderCross_HLSL_Info{
         .source = static_cast<const char*>(src_code),
         .entrypoint = "main",
-        .include_dir = shader_dir.c_str(),
+        .include_dir = shader_dir.string().c_str(),
         .defines = nullptr,
         .shader_stage = get_shadercross_stage(file_name),
         .props = 0,
@@ -165,7 +165,7 @@ SDL_GPUShader* load_shader(GameState* const game_state, std::string_view file_na
         .stage = stage,
     };
 
-    if (false == load_shader_file(target_shader_file.c_str(), shader_createinfo)) {
+    if (false == load_shader_file(target_shader_file, shader_createinfo)) {
         SDL_Log("Couldn't load shader file from disk!\n\t%s", SDL_GetError());
         return nullptr;
     }

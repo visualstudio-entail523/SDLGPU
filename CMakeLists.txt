@@ -33,6 +33,18 @@ find_package(imgui CONFIG REQUIRED)
 #find_package(SDL3_shadercross REQUIRED)
 find_path(SOL2_INCLUDE_DIRS "sol/abort.hpp")
 
+if(WIN32)
+# I can't cross compile this for windows from linux,
+# so shader must precompile on win32
+	set(SDLSHADERCROSS_DXC OFF)
+    # Define the absolute path (Adjust if placing inside a subdirectory's CMakeLists.txt)
+    #set(DIRECTX_HEADERS_DIR "${CMAKE_SOURCE_DIR}/vendored/SDL_shadercross/external/DirectXShaderCompiler/external/DirectX-Headers/include/directx")
+    
+    # Force into CACHE so FindD3D12.cmake's find_path() respects them and skips searching
+    #set(D3D12_INCLUDE_DIR "${DIRECTX_HEADERS_DIR}" CACHE PATH "" FORCE)
+    #set(DXGI_INCLUDE_DIR "${DIRECTX_HEADERS_DIR}" CACHE PATH "" FORCE)
+endif()
+
 # SDL Shader Cross begin
 # --- SDL_shadercross Cross-Platform Integration ---
 
@@ -101,9 +113,9 @@ function(add_require name)
 		${LUA_LIBRARIES}
 	)
 
-if (UNIX AND NOT APPLE)
-    target_link_libraries(${name} PRIVATE udev)
-endif(UNIX AND NOT APPLE)
+	if (UNIX AND NOT APPLE)
+		target_link_libraries(${name} PRIVATE udev)
+	endif(UNIX AND NOT APPLE)
 
 endfunction()
 

@@ -13,7 +13,12 @@
 
 SDL_AppResult SDL_AppInit(void **appstate, int argc, char *argv[])
 {
-    auto game_state = new GameState();
+    const auto game_state = new GameState();
+    if (nullptr == game_state) {
+        SDL_Log("Couldn't create GameState");
+        return SDL_APP_FAILURE;
+    }
+
     init_gamestate(game_state);
 
     #ifdef RENDERDOC_X11

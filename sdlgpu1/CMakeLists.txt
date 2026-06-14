@@ -5,8 +5,10 @@ add_executable_func (main
     src/shader.cpp src/renderpipeline.cpp
     src/vertexbuffer.cpp)
 
-target_compile_definitions(main PRIVATE RUNTIME_SHADER)
-target_compile_definitions(main PRIVATE RENDERDOC_X11)
+if(NOT WIN32)
+    target_compile_definitions(main PRIVATE RUNTIME_SHADER)
+    target_compile_definitions(main PRIVATE RENDERDOC_X11)
+endif()
 
 target_include_directories(main PRIVATE 
     include
