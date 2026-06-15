@@ -46,6 +46,9 @@
         "png",
         "jpeg"
       ]
-    }
+    },
+    "spirv-cross",
+    "spirv-headers",
+    "spirv-tools"
   ]
 }

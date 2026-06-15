@@ -33,54 +33,31 @@ find_package(imgui CONFIG REQUIRED)
 #find_package(SDL3_shadercross REQUIRED)
 find_path(SOL2_INCLUDE_DIRS "sol/abort.hpp")
 
-if(WIN32)
-# I can't cross compile this for windows from linux,
-# so shader must precompile on win32
-	set(SDLSHADERCROSS_DXC OFF)
-    # Define the absolute path (Adjust if placing inside a subdirectory's CMakeLists.txt)
-    #set(DIRECTX_HEADERS_DIR "${CMAKE_SOURCE_DIR}/vendored/SDL_shadercross/external/DirectXShaderCompiler/external/DirectX-Headers/include/directx")
-    
-    # Force into CACHE so FindD3D12.cmake's find_path() respects them and skips searching
-    #set(D3D12_INCLUDE_DIR "${DIRECTX_HEADERS_DIR}" CACHE PATH "" FORCE)
-    #set(DXGI_INCLUDE_DIR "${DIRECTX_HEADERS_DIR}" CACHE PATH "" FORCE)
+# SDL Shader Cross begin
+set(SDLSHADERCROSS_VENDORED OFF CACHE BOOL "" FORCE)
+set(SDLSHADERCROSS_SPIRVCROSS_SHARED OFF CACHE BOOL "" FORCE)
+set(SDLSHADERCROSS_STATIC ON CACHE BOOL "" FORCE)
+set(SDLSHADERCROSS_CLI_STATIC ON CACHE BOOL "" FORCE)
+
+# Auto-fetch prebuilt DXC binaries (Linux + Windows) if not already present.
+# A single run of the helper script (no CMAKE_SYSTEM_NAME) downloads both.
+if(NOT EXISTS "${DXC_BIN_DIR}/linux" OR NOT EXISTS "${DXC_BIN_DIR}/windows")
+    message(STATUS "Fetching prebuilt DirectXShaderCompiler binaries (Linux + Windows)...")
+    execute_process(
+        COMMAND "${CMAKE_COMMAND}"
+                -DCMAKE_POLICY_DEFAULT_CMP0169=OLD
+                -P "${CMAKE_SOURCE_DIR}/vendored/SDL_shadercross/build-scripts/download-prebuilt-DirectXShaderCompiler.cmake"
+        RESULT_VARIABLE DXC_FETCH_RESULT
+    )
+    if(NOT DXC_FETCH_RESULT EQUAL 0)
+        message(FATAL_ERROR "Failed to fetch prebuilt DirectXShaderCompiler binaries (exit ${DXC_FETCH_RESULT})")
+    endif()
 endif()
 
-# SDL Shader Cross begin
-# --- SDL_shadercross Cross-Platform Integration ---
-
-# 1. Force STATIC build for SDL_shadercross itself (Prevents missing .dll/.so issues)
-set(SDLSHADERCROSS_SHARED OFF CACHE BOOL "" FORCE)
-set(SDLSHADERCROSS_STATIC ON CACHE BOOL "" FORCE)
-
-# 2. Force static builds for dependencies and disable unnecessary tools
-set(SDLSHADERCROSS_VENDORED ON CACHE BOOL "" FORCE)
-set(SDLSHADERCROSS_SPIRVCROSS_SHARED OFF CACHE BOOL "" FORCE)
-set(SPIRV_CROSS_STATIC ON CACHE BOOL "" FORCE)
-set(SPIRV_CROSS_SHARED OFF CACHE BOOL "" FORCE)
-set(SPIRV_CROSS_CLI OFF CACHE BOOL "" FORCE) 
-set(SPIRV_CROSS_ENABLE_TESTS OFF CACHE BOOL "" FORCE)
-
-# 3. Group in IDE and exclude from default "Build All"
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 set(CMAKE_FOLDER "vendored/SDL_shadercross")
 add_subdirectory(vendored/SDL_shadercross EXCLUDE_FROM_ALL)
 set(CMAKE_FOLDER "")
-
-# 4. Create a clean Wrapper Interface
-add_library(ShaderCross_Interface INTERFACE)
-
-# Manually expose the include directory
-target_include_directories(ShaderCross_Interface INTERFACE 
-    "${CMAKE_SOURCE_DIR}/vendored/SDL_shadercross/include"
-)
-
-# Link the actual ALIAS target created by the vendor
-if(TARGET SDL3_shadercross::SDL3_shadercross)
-    target_link_libraries(ShaderCross_Interface INTERFACE SDL3_shadercross::SDL3_shadercross)
-elseif(TARGET SDL3_shadercross-static)
-    target_link_libraries(ShaderCross_Interface INTERFACE SDL3_shadercross-static)
-endif()
-# SDL Shader Cross End
 
 if (MSVC)
 	SET(CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS} /source-charset:utf-8 /execution-charset:utf-8")
@@ -108,8 +85,7 @@ function(add_require name)
 		imgui::imgui
 		SDL3_ttf::SDL3_ttf
 		SDL3_image::SDL3_image
-		#SDL3_shadercross::SDL3_shadercross
-		ShaderCross_Interface
+		SDL3_shadercross::SDL3_shadercross
 		${LUA_LIBRARIES}
 	)
 
